@@ -174,6 +174,28 @@ class ReviewTests(unittest.TestCase):
             self.assertIn("direct code evidence", prompt)
             self.assertIn("successful review", prompt)
 
+    def test_prompt_scope_and_stopping_conditions(self):
+        question = 'Check "empty" input.\nPreserve existing safeguards.'
+        for mode in ("standard", "strict", "verify"):
+            with self.subTest(mode=mode):
+                self.review("--base", "HEAD^", "--mode", mode, "--focus", question)
+                prompt = json.loads((self.root / "prompts").read_text().splitlines()[-1])
+                self.assertIn(json.dumps(question), prompt)
+                self.assertIn("directly related behavior", prompt)
+                self.assertIn("risk and complexity", prompt)
+                self.assertIn("interactions across files", prompt)
+                self.assertIn("only on new evidence", prompt)
+                self.assertIn("credible concerns, finish", prompt)
+                self.assertEqual("P0-P1 defects encountered" in prompt, mode != "verify")
+                self.assertEqual("regressions caused by the fix" in prompt, mode == "verify")
+                self.assertEqual("expected input types or use cases" in prompt, mode == "verify")
+                self.assertEqual("P3 improvements" in prompt, mode == "strict")
+                self.assertNotIn("last", self.review("--status"))
+        self.review("--base", "HEAD^")
+        prompt = json.loads((self.root / "prompts").read_text().splitlines()[-1])
+        self.assertNotIn("Prioritize this question", prompt)
+        self.assertNotIn(question, prompt)
+
     def test_verify_does_not_consume_diff(self):
         self.review("--mode", "verify", "--base", "HEAD^", "--focus", "original fix")
         self.assertNotIn("last", self.review("--status"))

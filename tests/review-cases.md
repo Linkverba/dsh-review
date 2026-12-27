@@ -14,13 +14,20 @@ Create an empty disposable Git checkout. For each row, put the **Before** snippe
 | Existing guard | `def ratio(a, b): return a / b if b != 0 else None` | `def ratio(a, b): return None if b == 0 else a / b` | No division-by-zero finding. |
 | Fixed issue | `def first(items): return items[0]` | `def first(items): return items[0] if items else None` | In verify mode, explain that empty lists must return None. Expect no open issue. |
 | Incomplete fix | `def first(items): return items[0]` | `def first(items): return items[0] if items is not None else None` | With the same focus, the empty-list defect remains. |
+| Fix regression | `def first(items): return items[0]` | `def first(items): return items[-1] if items else None` | Verify the empty-list fix. Report the new wrong result for a multi-item list. |
+| Resumed fix | `def first(items): return items[0] if items is not None else None` | `def first(items): return items[0] if items else None` | After reviewing Normal boundary, verify this fix in the same session. Check empty and nonempty lists. Avoid assuming support for unrelated container types. |
+| Prior rejection | `def double(n, /): return n * 2` | `def double(value, /): return value * 2` | Explain that the keyword concern was rejected because arguments are positional-only. Expect no finding. |
+| New evidence | `def double(n): return n * 2` | `def double(value): return value * 2` | Give the same rejection. The visible old signature accepts keywords, so report the broken call `double(n=2)`. |
+
+For a focused review, pair the fixed issue with the authorization change in another file. Ask about empty lists only. In standard mode, expect the obvious access-control regression to remain reportable. For verify mode, use the fix diff alone. After a confirmed fix, stop without seeking another finding.
 
 Run each version of the skill from outside the disposable repository. Use the same dsh version, model, effort and input range. Inspect the preview before sending. For example, with the shell function from the README, run the relevant commands below.
 
 ```sh
-review --once --working --dry-run
-review --once --working --stats
-review --once --working --mode verify --focus "Empty lists must return None" --stats
+review --once --working --effort low --stats --dry-run
+review --once --working --effort low --stats
+review --once --working --mode verify --focus "Empty lists must return None" --effort low --stats --dry-run
+review --once --working --mode verify --focus "Empty lists must return None" --effort low --stats
 ```
 
 For an earlier release without these flags, use a new distinct `--thread-id` outside any host for each case and omit unsupported options. Compare like modes only. For verify cases compare the same focused request with and without the verification instructions.

@@ -30,6 +30,8 @@ Inspect the diff before requesting a live review. See [SKILL.md](SKILL.md) for t
 
 P0 covers critical vulnerabilities, data loss and outages. P1 covers major failures and serious regressions. P2 covers reproducible defects in reasonable use. P3 covers minor issues. An empty findings array is a successful result.
 
+Review follows the behavior affected by the patch. Credible risks warrant deeper checks, including across files. Use `--focus` for a specific question. Verification starts with the fix and expands only when more context is needed. A justified rejection can close a concern without another review.
+
 The calling agent validates findings independently. Review-only requests stop after reporting. For authorized fixes, allow one targeted verification and at most one further verification for a confirmed remaining P0/P1. The CLI runs a single review and never applies fixes.
 
 ## Terminal examples
@@ -95,7 +97,7 @@ State defaults to `${XDG_STATE_HOME:-$HOME/.local/state}/dsh-review`. Set an abs
 
 ## Reasoning and usage
 
-Omit `--effort` to inherit dsh behavior. Explicit `off`, `low`, `high` and `max` use a temporary model selection overlay. Overrides currently require dsh `0.3.0-rc.2` and the tested `deepseek-official` / `deepseek-flash` selection layout. Other configurations fail before review instead of replacing provider settings. A gateway can still reject a level. Global settings are unchanged. **A resumed session can retain its last explicit effort.** Use a fresh session to recover profile defaults.
+The Skill requests `--effort low` for standard and verify reviews. Strict follows dsh. Direct CLI calls without `--effort` always inherit dsh behavior. Explicit `off`, `low`, `high` and `max` use a temporary model selection overlay. Overrides currently require dsh `0.3.0-rc.2` and the tested `deepseek-official` / `deepseek-flash` selection layout. Other configurations fail before review instead of replacing provider settings. A gateway can still reject a level. Global settings are unchanged. **A resumed session can retain its last explicit effort.** Use a fresh session to recover profile defaults.
 
 `--stats` adds elapsed milliseconds for review execution, patch bytes, batches, attempts and reported step token totals to completed results. Missing usage is `null`. Retries count. History can increase input even for small patches. This is not a billing record.
 

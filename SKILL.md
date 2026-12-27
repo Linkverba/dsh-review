@@ -29,7 +29,7 @@ Work in the target Git checkout. Set `$SKILL` to the absolute directory containi
 review="$SKILL/scripts/review.py"
 python_bin="$SKILL/.venv/bin/python"
 "$python_bin" "$review" --agent codex --status
-"$python_bin" "$review" --agent codex --dry-run
+"$python_bin" "$review" --agent codex --mode standard --effort low --stats --dry-run
 ```
 
 ### Choose the scope
@@ -40,17 +40,17 @@ python_bin="$SKILL/.venv/bin/python"
 
 ### Choose the review policy
 
-- Use `--mode standard` by default for actionable P0-P2 defects. P0 covers critical security failures, data loss or unavailability. P1 covers major failures and serious regressions. P2 requires a reproducible defect under reasonable use.
-- Use `--mode strict` for comprehensive review including P3 minor issues with concrete benefits. Avoid preferences and speculation even in strict mode.
-- Use `--mode verify` to recheck original issues and regressions introduced by fixes. It never advances the checkpoint. Select a range that includes the fix, such as `--working` before commit or `--base REV` after commit. Include concise original triggers and reasons for prior rejections in `--focus`. The reviewer cannot see your decisions automatically.
-- Omit `--effort` to inherit dsh behavior. Only use explicit `off`, `low`, `high` or `max` when requested. See [README.md](README.md) for tested configurations and persistence on resume. Never change global settings to work around an unsupported override.
+- Use `--mode standard --effort low` by default for actionable P0-P2 defects. P0 covers critical security failures, data loss or unavailability. P1 covers major failures and serious regressions. P2 requires a reproducible defect under reasonable use.
+- Use `--mode strict` without an effort override for comprehensive review including P3 minor issues with concrete benefits. Avoid preferences and speculation even in strict mode.
+- Use `--mode verify --effort low` to recheck original issues and regressions introduced by fixes. It never advances the checkpoint. Prefer the fix diff and the context needed to check it. Use `--working` if it isolates the fix, or `--base REV` from immediately before the fix. Expand only if that range misses relevant evidence. Include concise original triggers and reasons for prior rejections in `--focus`. The reviewer cannot see your decisions automatically.
+- Honor explicit user effort settings in every mode. Include `--stats` to report latency and usage. Omitting `--effort` follows dsh, which can retain the previous effort on resume. If the default low override fails the version or model check before submission, explain the limitation and preview again without the override. Never silently downgrade an explicit request or change global settings.
 
 ### Validate findings and stop
 
 1. Treat findings as candidates. Independently check the actual code, surrounding safeguards, plausible trigger, impact and connection to the change. Run relevant tests if authorized. Combine related findings across batches by root cause.
-2. Reject unsupported, already resolved or disproportionate suggestions with a short reason. Keep unverified concerns separate. Do not reopen justified rejections without new evidence. An empty result is a successful outcome. Never rerun merely to obtain findings.
+2. Reject unsupported, already resolved or disproportionate suggestions with a short reason. Keep unverified concerns separate. Do not reopen justified rejections without new evidence. Stop when the evidence resolves the actionable concerns. Reviewer approval and an empty findings list are not required. Never rerun merely to obtain findings or agreement.
 3. For review-only requests, report confirmed problems and stop. Only fix issues within the user's authorization. Make targeted changes and test them.
-4. After an authorized fix, allow one targeted verification. Only a confirmed remaining P0 or P1 may justify one more fix and targeted verification. Then stop and report any unresolved issues. Count rounds across the task, including session changes. Format retries are separate.
+4. After an authorized fix, allow one targeted verification. Keep unrelated follow-ups separate. Do not let them restart the repair cycle. Only a confirmed remaining P0 or P1 may justify one more fix and targeted verification. Then stop and report any unresolved issues. Count rounds across the task, including session changes. Format retries are separate.
 
 ### Check before sending
 
