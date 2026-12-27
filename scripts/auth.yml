@@ -42,3 +42,5 @@
   disabled: true
 - id: mcp-resources
   disabled: true
+- id: session-title-llm
+  disabled: true
