@@ -15,8 +15,9 @@ Use the same identity options for status, preview and live review. Work from the
 
 - Codex, Claude Code and OpenCode can supply their own IDs. In nested shells select the actual caller with `--agent codex`, `--agent claude` or `--agent opencode`.
 - In Pi use `--agent pi`. In Oh My Pi use `--agent omp`. Both read `PI_SESSION_ID`. Never use a tool call ID as a thread.
-- In Antigravity use `--agent antigravity --thread-id ID` with a verified conversation ID or a distinct user-supplied task ID. Do not assume a hook field is exported to shell commands.
-- In Orca or CCB, a worker with its own verified host conversation can use that host directly. For scheduler-managed continuity select `--agent orca` or `--agent ccb` and pass a stable `--thread-id` unique to the task and worker. Preserve it on resume, change it on a fork. Never infer it from a pane, project directory, role, inherited parent ID or most recent session. Serialize reviews in a shared checkout.
+- In Orca structured chat use `--agent orca` for `ORCA_AGENT_SESSION_ID`. In a terminal pane use the inner agent's verified conversation. Keep the same choice on resume. Never treat a pane, worktree, role, token or structured-session marker as an ID.
+- For Antigravity, including a shared Orca ACP process, use `--agent antigravity` with `ANTIGRAVITY_CONVERSATION_ID` when available. Do not read token files or infer an ID from unrelated shell variables.
+- For CCB use `--agent ccb --thread-id ID`. When a selected host has no native ID, a stable ID unique to the task and worker can be supplied manually. Change it on a fork. Never override a live host ID. Serialize reviews in a shared checkout.
 - If identity is unavailable, request a stable ID or use `--once` for an intentional single review. Do not silently switch modes. Skip status for one-shot use.
 
 ## Run a review

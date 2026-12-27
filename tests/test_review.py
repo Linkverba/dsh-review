@@ -211,6 +211,32 @@ class ReviewTests(unittest.TestCase):
         self.env["PI_SESSION_ID"] = "fork"
         self.assertNotIn("last", self.review("--status"))
 
+    def test_orca_structured_sessions(self):
+        del self.env["CODEX_THREAD_ID"]
+        self.env.update(ORCA_STRUCTURED_SESSION="1", ORCA_PANE_KEY="pane", ORCA_WORKTREE_ID="tree")
+        self.review("--agent", "orca", "--status", error=True)
+        self.env["ORCA_AGENT_SESSION_ID"] = "chat-a"
+        self.assertEqual(self.review("--status")["agent"], "orca")
+        self.review("--base", "HEAD^")
+        self.env["CODEX_THREAD_ID"] = "chat-a"
+        self.assertIn("Ambiguous", self.review("--status", error=True)["reason"])
+        self.assertNotIn("last", self.review("--agent", "codex", "--status"))
+        self.assertEqual(self.review("--agent", "orca")["status"], "no_changes")
+        self.env["ORCA_AGENT_SESSION_ID"] = "chat-b"
+        self.assertNotIn("last", self.review("--agent", "orca", "--status"))
+        self.review("--agent", "orca", "--thread-id", "chat-a", "--status", error=True)
+
+    def test_orca_shared_antigravity_process(self):
+        del self.env["CODEX_THREAD_ID"]
+        self.env.update(ORCA_STRUCTURED_SESSION="1", ORCA_SHARED_TOOL_PROCESS_PROVIDER="antigravity")
+        self.review("--status", error=True)
+        self.env["ANTIGRAVITY_CONVERSATION_ID"] = "conversation-a"
+        self.assertEqual(self.review("--status")["agent"], "antigravity")
+        self.review("--base", "HEAD^")
+        self.review("--agent", "orca", "--status", error=True)
+        self.env["ANTIGRAVITY_CONVERSATION_ID"] = "conversation-b"
+        self.assertNotIn("last", self.review("--status"))
+
     def test_manual_hosts_do_not_inherit_worker_identity(self):
         self.env.update(ORCA_PANE_KEY="pane", CCB_RUN_DIR="runtime", PI_SESSION_ID="child")
         for agent in ("antigravity", "orca", "ccb"):

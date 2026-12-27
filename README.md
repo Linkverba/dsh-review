@@ -66,8 +66,9 @@ Install the complete `dsh-review/` directory, including `scripts/`. The same `SK
 | OpenCode | `OPENCODE_SESSION_ID` | Environment simulation only |
 | [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md) | `--agent pi` reads `PI_SESSION_ID` | Environment simulation only |
 | [Oh My Pi](https://github.com/can1357/oh-my-pi/blob/main/docs/environment-variables.md) | `--agent omp` reads `PI_SESSION_ID` in a separate namespace | Environment simulation only |
-| Antigravity | `--agent antigravity --thread-id ID` or `--once` | CLI tested, no verified shell ID |
-| Orca / [CCB](https://github.com/SeemSeam/claude_codex_bridge) | `--agent orca` or `--agent ccb` with a task and worker ID | CLI tested, no native scheduler integration |
+| [Orca](https://github.com/stablyai/orca/blob/main/src/main/runtime/agent-session/environment/structured-session-child-env.ts) | `--agent orca` reads `ORCA_AGENT_SESSION_ID` in structured sessions | Source checked, shell simulated |
+| [Antigravity](https://github.com/stablyai/orca/blob/main/src/shared/agent-session/lifecycle/launch/agent-session-caller-env.ts) | `--agent antigravity` reads `ANTIGRAVITY_CONVERSATION_ID` when exposed | Orca shared ACP source checked, shell simulated |
+| [CCB](https://github.com/SeemSeam/claude_codex_bridge) | `--agent ccb --thread-id ID` | CLI tested with manual task identity |
 | Gemini CLI, Cursor, Copilot CLI | Explicit `--agent gemini`, `cursor` or `copilot` with `--thread-id ID` | Manual namespaces only, automatic integration planned |
 
 Local integration tests simulate these host environments and use an installed dsh against a loopback mock provider. They verify isolated session creation and resume, without launching the host apps.
@@ -76,11 +77,13 @@ Pi and Oh My Pi share a session variable. Auto-detection uses `PI_CODING_AGENT=t
 
 ### Scheduled workers
 
-Run the same CLI in the target checkout. If the scheduler delegates to a dedicated agent conversation, use its native host identity. For scheduler-owned progress, pass an explicit stable ID unique to the task and worker. These examples use illustrative IDs, not built-in scheduler variables. Use the same options for preview and live review.
+[Orca bot skill projects](https://github.com/stablyai/orca/blob/main/src/main/bots/skills/bot-skill-projects.ts) can discover `.agents/skills/dsh-review/` in a linked project. Run the CLI from the target checkout. In structured chat, select `--agent orca` for Orca continuity or the inner agent for its own progress. Keep that choice on resume. A shared Antigravity process can expose a conversation ID without an Orca session ID. In ordinary terminal panes use the inner agent's identity.
+
+Only supply a manual ID when the selected host has no active ID. Use a stable task and worker pair for CCB or a terminal without its own conversation. A conflicting ID is rejected. If a conversation serves unrelated tasks, use separate sessions or `--once`. Choose the matching example below.
 
 ```sh
-review --agent antigravity --thread-id settings-42 --base main --dry-run
-review --agent orca --thread-id task-42.worker-a --base main --dry-run
+review --agent orca --base main --dry-run
+review --agent antigravity --base main --dry-run
 review --agent ccb --thread-id task-42.worker-a --base main --dry-run
 ```
 

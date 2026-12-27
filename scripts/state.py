@@ -17,8 +17,10 @@ HOSTS = {
     "opencode": "OPENCODE_SESSION_ID",
     "pi": "PI_SESSION_ID",
     "omp": "PI_SESSION_ID",
+    "orca": "ORCA_AGENT_SESSION_ID",
+    "antigravity": "ANTIGRAVITY_CONVERSATION_ID",
 }
-MANUAL_HOSTS = ("cli", "antigravity", "orca", "ccb", "gemini", "cursor", "copilot")
+MANUAL_HOSTS = ("cli", "ccb", "gemini", "cursor", "copilot")
 
 
 def resolve_identity(agent, manual):

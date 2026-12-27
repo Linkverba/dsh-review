@@ -66,8 +66,9 @@ review --once --mode strict --base HEAD^
 | OpenCode | `OPENCODE_SESSION_ID` | 仅模拟环境测试 |
 | [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md) | `--agent pi` 读取 `PI_SESSION_ID` | 仅模拟环境测试 |
 | [Oh My Pi](https://github.com/can1357/oh-my-pi/blob/main/docs/environment-variables.md) | `--agent omp` 读取 `PI_SESSION_ID`，进度与 Pi 分开 | 仅模拟环境测试 |
-| Antigravity | `--agent antigravity --thread-id ID` 或 `--once` | 已测 CLI，未确认 Shell 身份来源 |
-| Orca / [CCB](https://github.com/SeemSeam/claude_codex_bridge) | `--agent orca` 或 `--agent ccb` 搭配任务和工作单元 ID | 已测 CLI，未接入调度器原生接口 |
+| [Orca](https://github.com/stablyai/orca/blob/main/src/main/runtime/agent-session/environment/structured-session-child-env.ts) | 结构化会话用 `--agent orca` 读取 `ORCA_AGENT_SESSION_ID` | 已核对源码并模拟 Shell |
+| [Antigravity](https://github.com/stablyai/orca/blob/main/src/shared/agent-session/lifecycle/launch/agent-session-caller-env.ts) | `--agent antigravity` 读取宿主提供的 `ANTIGRAVITY_CONVERSATION_ID` | 已核对 Orca 共享 ACP 源码并模拟 Shell |
+| [CCB](https://github.com/SeemSeam/claude_codex_bridge) | `--agent ccb --thread-id ID` | 已测手动指定任务身份的 CLI |
 | Gemini CLI、Cursor、Copilot CLI | 显式指定 `--agent gemini`、`cursor` 或 `copilot` 并配合 `--thread-id ID` | 仅提供手动隔离，自动适配待验证 |
 
 本地集成测试模拟上述宿主身份，使用本机 dsh 和回环模拟接口验证会话隔离、创建与恢复，未启动对应的宿主应用。
@@ -76,11 +77,13 @@ Pi 和 Oh My Pi 共用会话变量。自动识别仅用 `PI_CODING_AGENT=true` �
 
 ### 调度器中的工作单元
 
-在目标仓库中调用同一个 CLI。调度器委派给独立 Agent 对话时，可以直接使用该宿主的原生身份。若由调度器管理进度，则传入对任务和工作单元组合唯一且稳定的 ID。下方 ID 仅为示例，预览与正式评审须使用相同身份。
+[Orca 机器人的技能项目](https://github.com/stablyai/orca/blob/main/src/main/bots/skills/bot-skill-projects.ts) 可从已关联项目的 `.agents/skills/dsh-review/` 发现技能。请在目标仓库中调用 CLI。结构化对话可选 `--agent orca` 跟随 Orca 会话，也可选择内部 Agent 的身份，恢复时保持一致。共享的 Antigravity 进程可能只提供自身的对话 ID。普通终端窗格优先使用内部 Agent 的身份。
+
+仅在所选宿主没有活动 ID 时手动指定。CCB 或缺少对话身份的终端可提供稳定的任务和工作单元组合 ID。与活动 ID 冲突时会报错。同一对话处理无关任务时，请分别开启独立会话或使用 `--once`。根据当前环境选择下列示例。
 
 ```sh
-review --agent antigravity --thread-id settings-42 --base main --dry-run
-review --agent orca --thread-id task-42.worker-a --base main --dry-run
+review --agent orca --base main --dry-run
+review --agent antigravity --base main --dry-run
 review --agent ccb --thread-id task-42.worker-a --base main --dry-run
 ```
 

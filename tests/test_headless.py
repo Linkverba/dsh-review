@@ -120,7 +120,9 @@ class HeadlessTests(unittest.TestCase):
                     "opencode": {"OPENCODE_SESSION_ID": "test"},
                     "pi": {"PI_SESSION_ID": "test"},
                     "omp": {"PI_SESSION_ID": "test"},
-                    "antigravity": {}, "orca": {}, "ccb": {},
+                    "antigravity": {"ANTIGRAVITY_CONVERSATION_ID": "test"},
+                    "orca": {"ORCA_AGENT_SESSION_ID": "test", "ORCA_STRUCTURED_SESSION": "1"},
+                    "ccb": {},
                 }
                 for host, variables in hosts.items():
                     with self.subTest(host=host):
