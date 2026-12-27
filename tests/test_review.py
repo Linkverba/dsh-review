@@ -117,7 +117,7 @@ class ReviewTests(unittest.TestCase):
         self.assertIn("Batch 1/2: Finding outside current batch", result["reason"])
 
     def test_unusual_working_paths(self):
-        paths = ['中文 文档.md', 'a"b', 'back\\slash', 'two\nlines']
+        paths = ['Café notes.md', 'a"b', 'back\\slash', 'two\nlines']
         for name in paths:
             (self.root / name).write_text("text")
         self.git("add", "--", *paths)

@@ -1,36 +1,38 @@
 # dsh-review
 
-A Codex skill for read-only, incremental Git reviews with DeepSeek Harness (dsh).
+English | [Simplified Chinese](README.zh-CN.md)
 
-在 Codex 中调用本机 dsh 独立评审 Git 补丁。每个工作目录、分支和 Codex 对话分别保存会话和评审进度。完整评审成功后，下次默认只审新增提交。限定文件或问题的复审不会推进基点。
+Use DeepSeek Harness (dsh) to get an independent, read-only review of Git changes from Codex.
 
-## 安装
+After a successful full review, the next review starts at the last reviewed commit. Each checkout, branch, and Codex conversation has its own session and checkpoint. Reviewing specific files or asking a focused question leaves the checkpoint unchanged.
 
-需要 Git、Python 3.9+、支持 POSIX 文件锁的环境和已配置的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)。目前仅支持 Codex 作为调用端。
+## Install
+
+This skill currently supports Codex only. You need Git, Python 3.9 or later, POSIX file locking, and a configured local installation of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
 
 ```sh
 git clone https://github.com/Linkverba/dsh-review.git "${CODEX_HOME:-$HOME/.codex}/skills/dsh-review"
 ```
 
-## 使用
+## Preview and review changes
 
-在目标项目的 Codex 对话中输入以下请求。
+Open the target repository in Codex and ask for a preview.
 
-> 使用 $dsh-review 预览当前分支相对 main 的改动范围，先不要发送补丁。
+> Use $dsh-review to preview the changes on this branch relative to main. Don't send the patch yet.
 
-确认范围后，可以请求完整评审，或指定文件和问题进行复核。详见 [SKILL.md](SKILL.md)。
+Check the scope, then ask for a full review or specify files and a question to focus on. See [SKILL.md](SKILL.md) for review options and session management.
 
-**隐私提示**　实际评审会将补丁和会话上下文发送给 dsh 配置的模型服务。自动筛查可能遗漏敏感内容，请先检查差异并确认有权发送。未跟踪文件不在评审范围内。
+**Privacy** — A live review sends the patch and session context to the model provider configured in dsh. Automated checks can miss sensitive data. Inspect the diff and confirm you have permission to share it. Reviews exclude untracked files.
 
-## 测试
+## Run tests
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m unittest discover -s tests
 ```
 
-设置 `TEST_DSH=1` 可额外使用已安装的 dsh、临时配置和本地模拟接口检查工具是否已禁用。
+Set `TEST_DSH=1` to also check that dsh exposes no tools to the model. This test uses the installed dsh, a temporary configuration, and a local mock endpoint.
 
 ## License
 
-[MITNC-1.0 (MIT + NO CLAUDE)](LICENSE). Section 2 limits the license grant to exclude Anthropic and related parties as defined there.
+[MITNC-1.0 (MIT + NO CLAUDE)](LICENSE). Section 2 excludes Anthropic and the related parties defined there from the license grant.
