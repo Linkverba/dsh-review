@@ -112,6 +112,36 @@ class HeadlessTests(unittest.TestCase):
                     self.assertEqual(report["stats"]["total_tokens"], 15)
                     self.assertEqual(config.read_text(), contents)
                 self.assertEqual(len(sessions), 1)
+
+                # Simulate shell identities while exercising real DSH session
+                # creation and resume. Use the same thread ID across all hosts.
+                hosts = {
+                    "claude": {"CLAUDE_CODE_SESSION_ID": "test"},
+                    "opencode": {"OPENCODE_SESSION_ID": "test"},
+                    "pi": {"PI_SESSION_ID": "test"},
+                    "omp": {"PI_SESSION_ID": "test"},
+                    "antigravity": {}, "orca": {}, "ccb": {},
+                }
+                for host, variables in hosts.items():
+                    with self.subTest(host=host):
+                        cmd = [sys.executable, str(PATCH.with_name("review.py")), "--working", "--agent", host]
+                        if not variables:
+                            cmd.extend(["--thread-id", "test"])
+                        session = None
+                        for message_count in (1, 3):
+                            before = len(requests)
+                            result = subprocess.run(cmd, env={**env, **variables}, cwd=tmp,
+                                                    capture_output=True, timeout=35)
+                            self.assertEqual(result.returncode, 0, result.stderr)
+                            current = json.loads(result.stdout)["session"]
+                            if session is None:
+                                self.assertNotIn(current, sessions)
+                                sessions.add(current)
+                                session = current
+                            self.assertEqual(current, session)
+                            self.assertEqual(len(requests), before + 1)
+                            self.assertEqual(len(requests[-1]["messages"]), message_count)
+                            self.assertFalse(requests[-1].get("tools"))
             finally:
                 server.shutdown()
                 thread.join()

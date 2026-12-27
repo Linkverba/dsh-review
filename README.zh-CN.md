@@ -50,6 +50,12 @@ review --once --mode strict --base HEAD^
 
 `--base` 指定起点，不包含该提交。首次自动寻找与 `origin/HEAD`、`main` 或 `master` 的共同基点。在默认分支或历史分叉后请明确指定起点。工作区评审、显式 `--head`、`--focus`、`--` 后的路径过滤和单次评审不推进检查点。不评审未跟踪文件。所有批次成功后才推进检查点，它记录已评审的范围，即使仍有未解决的问题。
 
+## 在其他宿主中使用同一份 Skill
+
+安装完整的 `dsh-review/` 目录，保留 `scripts/`。所有宿主共用同一份 `SKILL.md`，调用 CLI 无需额外的宿主插件。
+
+[Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md)、[Oh My Pi](https://omp.sh/docs/skills) 和 [OpenCode](https://opencode.ai/docs/skills) 都能发现用户级的 `~/.agents/skills/`。如需共用一次安装，将上方安装命令中的 Codex 路径改为 `skill="$HOME/.agents/skills/dsh-review"`。[Antigravity](https://antigravity.google/docs/skills/) 的全局路径为 `~/.gemini/config/skills/dsh-review`。这四款宿主也都支持项目级的 `.agents/skills/dsh-review`。避免在同一宿主会扫描的多个目录重复安装。[Claude Code](https://code.claude.com/docs/en/skills) 使用者自行装配并处理许可合规。
+
 ## 宿主与会话支持
 
 | 宿主 | 身份来源 | 验证情况 |
@@ -58,10 +64,29 @@ review --once --mode strict --base HEAD^
 | 普通终端 | `--agent cli --thread-id ID` 或 `--once` | 已通过本地 CLI 测试 |
 | Claude Code | `CLAUDE_CODE_SESSION_ID` | 仅模拟环境测试，使用者自行装配并处理许可合规 |
 | OpenCode | `OPENCODE_SESSION_ID` | 仅模拟环境测试 |
-| Pi | `PI_SESSION_ID` | 仅模拟环境测试 |
+| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md) | `--agent pi` 读取 `PI_SESSION_ID` | 仅模拟环境测试 |
+| [Oh My Pi](https://github.com/can1357/oh-my-pi/blob/main/docs/environment-variables.md) | `--agent omp` 读取 `PI_SESSION_ID`，进度与 Pi 分开 | 仅模拟环境测试 |
+| Antigravity | `--agent antigravity --thread-id ID` 或 `--once` | 已测 CLI，未确认 Shell 身份来源 |
+| Orca / [CCB](https://github.com/SeemSeam/claude_codex_bridge) | `--agent orca` 或 `--agent ccb` 搭配任务和工作单元 ID | 已测 CLI，未接入调度器原生接口 |
 | Gemini CLI、Cursor、Copilot CLI | 显式指定 `--agent gemini`、`cursor` 或 `copilot` 并配合 `--thread-id ID` | 仅提供手动隔离，自动适配待验证 |
 
-自动识别遇到多个身份时会报错。嵌套环境请指定实际宿主。没有可靠身份时，提供独立任务 ID 或使用 `--once`。单次评审的不同批次共享一个新 dsh 会话，不保存绑定和检查点。DSH 自身仍可能保留历史。
+本地集成测试模拟上述宿主身份，使用本机 dsh 和回环模拟接口验证会话隔离、创建与恢复，未启动对应的宿主应用。
+
+Pi 和 Oh My Pi 共用会话变量。自动识别仅用 `PI_CODING_AGENT=true` 和非空的 `PI_TOOL_CALL_ID` 区分 Pi 和 Oh My Pi，不把它们当作会话 ID。若存在 `PI_SESSION_ID` 但两个标志同时存在或均缺失，请显式指定宿主。自动识别遇到多个身份时会报错。嵌套环境请指定实际宿主。没有可靠身份时，提供独立任务 ID 或使用 `--once`。单次评审的不同批次共享一个新 dsh 会话，不保存绑定和检查点。DSH 自身仍可能保留历史。
+
+### 调度器中的工作单元
+
+在目标仓库中调用同一个 CLI。调度器委派给独立 Agent 对话时，可以直接使用该宿主的原生身份。若由调度器管理进度，则传入对任务和工作单元组合唯一且稳定的 ID。下方 ID 仅为示例，预览与正式评审须使用相同身份。
+
+```sh
+review --agent antigravity --thread-id settings-42 --base main --dry-run
+review --agent orca --thread-id task-42.worker-a --base main --dry-run
+review --agent ccb --thread-id task-42.worker-a --base main --dry-run
+```
+
+检查补丁后去掉 `--dry-run`。后续增量评审省略 `--base main`。派生新任务时更换 ID，不能只用窗格、角色或目录名。同一个工作目录内串行评审。脚本不读取调度器内部状态、不启动工作单元，也不向其他 Agent 发消息。
+
+### 状态存储
 
 状态默认存放于 `${XDG_STATE_HOME:-$HOME/.local/state}/dsh-review`，可用绝对路径 `DSH_REVIEW_HOME` 覆盖。首次正式使用时会复制 `${CODEX_HOME:-$HOME/.codex}/dsh-review` 下匹配的旧版 Codex 记录。预览和状态查询不写入。请保留旧文件，避免交替运行新旧版本。旧记录发生冲突时会停止评审。`--status` 查看进度，`--new-session` 重置上下文并保留检查点。
 

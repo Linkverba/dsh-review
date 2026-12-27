@@ -11,7 +11,7 @@ import time
 
 from dsh import Usage, command, run_dsh
 from policy import MODES, AnswerError, ReviewError, build_prompt, filter_findings, visible_lines
-from state import HOSTS, save, scope, utc_now
+from state import HOSTS, MANUAL_HOSTS, save, scope, utc_now
 
 
 def git(*args):
@@ -173,9 +173,9 @@ def main():
     parser.add_argument("--focus", default="", help="narrow the question without advancing the checkpoint")
     parser.add_argument("--timeout", type=int, default=600,
                         help="timeout in seconds per batch, including retries (default: %(default)s)")
-    parser.add_argument("--agent", choices=["auto", *HOSTS, "cli", "gemini", "cursor", "copilot"],
+    parser.add_argument("--agent", choices=["auto", *HOSTS, *MANUAL_HOSTS],
                         default="auto", help="host namespace, defaults to detected shell identity")
-    parser.add_argument("--thread-id", help="stable task ID when no host ID is available")
+    parser.add_argument("--thread-id", help="stable task ID for manual hosts or an orchestrator task and worker")
     parser.add_argument("--once", action="store_true", help="no persistent review binding or checkpoint")
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--dry-run", action="store_true")

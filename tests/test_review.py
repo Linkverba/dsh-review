@@ -179,8 +179,7 @@ class ReviewTests(unittest.TestCase):
         self.review("--base", "HEAD^")
         del self.env["CODEX_THREAD_ID"]
         self.review("--status", error=True)
-        for host, variable in (("claude", "CLAUDE_CODE_SESSION_ID"), ("opencode", "OPENCODE_SESSION_ID"),
-                               ("pi", "PI_SESSION_ID")):
+        for host, variable in (("claude", "CLAUDE_CODE_SESSION_ID"), ("opencode", "OPENCODE_SESSION_ID")):
             self.env[variable] = "test"
             status = self.review("--status")
             self.assertEqual(status["agent"], host)
@@ -192,6 +191,40 @@ class ReviewTests(unittest.TestCase):
             del self.env["CODEX_THREAD_ID"], self.env[variable]
         self.assertEqual(self.review("--thread-id", "test", "--status")["agent"], "cli")
         self.review("--agent", "cursor", "--status", error=True)
+
+    def test_pi_and_omp_share_variable_but_not_progress(self):
+        del self.env["CODEX_THREAD_ID"]
+        self.env["PI_SESSION_ID"] = "shared"
+        self.assertIn("Ambiguous", self.review("--status", error=True)["reason"])
+        self.env["PI_CODING_AGENT"] = "true"
+        self.assertEqual(self.review("--status")["agent"], "pi")
+        self.review("--base", "HEAD^")
+        self.env["PI_TOOL_CALL_ID"] = "first-call"
+        self.review("--status", error=True)
+        self.assertNotIn("last", self.review("--agent", "omp", "--status"))
+        del self.env["PI_CODING_AGENT"]
+        self.assertEqual(self.review("--status")["agent"], "omp")
+        self.review("--base", "HEAD^")
+        self.env["PI_TOOL_CALL_ID"] = "next-call"
+        self.assertEqual(self.review()["status"], "no_changes")
+        self.review("--agent", "omp", "--thread-id", "other", "--status", error=True)
+        self.env["PI_SESSION_ID"] = "fork"
+        self.assertNotIn("last", self.review("--status"))
+
+    def test_manual_hosts_do_not_inherit_worker_identity(self):
+        self.env.update(ORCA_PANE_KEY="pane", CCB_RUN_DIR="runtime", PI_SESSION_ID="child")
+        for agent in ("antigravity", "orca", "ccb"):
+            with self.subTest(agent=agent):
+                args = ["--agent", agent]
+                self.review(*args, "--status", error=True)
+                self.review(*args, "--thread-id", " ", "--status", error=True)
+                worker = [*args, "--thread-id", "task-1.worker-a"]
+                self.assertNotIn("last", self.review(*worker, "--status"))
+                self.assertTrue(self.review(*worker, "--base", "HEAD^")["checkpoint_updated"])
+                self.assertEqual(self.review(*worker)["status"], "no_changes")
+                self.assertNotIn("last", self.review(*args, "--thread-id", "task-1.worker-b", "--status"))
+                self.assertFalse(self.review(*args, "--once", "--base", "HEAD^")["checkpoint_updated"])
+        self.assertNotIn("last", self.review("--agent", "codex", "--status"))
 
     def test_once(self):
         del self.env["CODEX_THREAD_ID"]

@@ -16,18 +16,27 @@ HOSTS = {
     "claude": "CLAUDE_CODE_SESSION_ID",
     "opencode": "OPENCODE_SESSION_ID",
     "pi": "PI_SESSION_ID",
+    "omp": "PI_SESSION_ID",
 }
+MANUAL_HOSTS = ("cli", "antigravity", "orca", "ccb", "gemini", "cursor", "copilot")
 
 
 def resolve_identity(agent, manual):
     active = {host: os.environ[key] for host, key in HOSTS.items() if os.environ.get(key, "").strip()}
     if agent == "auto":
+        # Both Pi variants export PI_SESSION_ID. The markers distinguish shell
+        # tools only and must never serve as conversation identifiers.
+        if "pi" in active:
+            pi = os.environ.get("PI_CODING_AGENT") == "true"
+            omp = bool(os.environ.get("PI_TOOL_CALL_ID", "").strip())
+            if pi != omp:
+                del active["omp" if pi else "pi"]
         if len(active) > 1:
-            raise ReviewError("Multiple host IDs detected. Specify --agent or use --once.")
+            raise ReviewError(f"Ambiguous host ({', '.join(active)}). Specify --agent or use --once.")
         agent = next(iter(active), "cli")
     thread = active.get(agent, manual)
     if not thread or not thread.strip():
-        raise ReviewError("Missing host identity. Supply a stable --thread-id or use --once.")
+        raise ReviewError(f"Missing identity for {agent}. Supply a stable --thread-id or use --once.")
     if manual is not None and thread != manual:
         raise ReviewError(f"Cannot override the active {HOSTS[agent]}")
     return agent, thread

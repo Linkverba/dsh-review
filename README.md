@@ -50,6 +50,12 @@ review --once --mode strict --base HEAD^
 
 Use `--base` for an exclusive starting commit. The initial automatic base is a merge base with `origin/HEAD`, `main` or `master`. Specify a base on the default branch or after history diverges. Working-tree reviews, explicit `--head`, `--focus`, file filters after `--` and one-shot reviews leave progress unchanged. Untracked files are excluded. All batches must succeed before advancing. A checkpoint records coverage, even when findings remain open.
 
+## Use the same skill in other hosts
+
+Install the complete `dsh-review/` directory, including `scripts/`. The same `SKILL.md` works across hosts. No host-specific plugin is required for CLI invocation.
+
+[Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md), [Oh My Pi](https://omp.sh/docs/skills) and [OpenCode](https://opencode.ai/docs/skills) all discover the user-level `~/.agents/skills/` directory. For one shared installation, run the installation commands above with `skill="$HOME/.agents/skills/dsh-review"` instead of the Codex path. [Antigravity](https://antigravity.google/docs/skills/) uses `~/.gemini/config/skills/dsh-review` globally. All four also recognize `.agents/skills/dsh-review` in a project. Avoid installing duplicate copies into directories scanned by the same host. [Claude Code](https://code.claude.com/docs/en/skills) users handle their own setup and license compliance.
+
 ## Host and session support
 
 | Host | Identity | Evidence |
@@ -58,10 +64,29 @@ Use `--base` for an exclusive starting commit. The initial automatic base is a m
 | Terminal | `--agent cli --thread-id ID` or `--once` | Local CLI tests |
 | Claude Code | `CLAUDE_CODE_SESSION_ID` | Environment simulation only, user-managed setup and license compliance |
 | OpenCode | `OPENCODE_SESSION_ID` | Environment simulation only |
-| Pi | `PI_SESSION_ID` | Environment simulation only |
+| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md) | `--agent pi` reads `PI_SESSION_ID` | Environment simulation only |
+| [Oh My Pi](https://github.com/can1357/oh-my-pi/blob/main/docs/environment-variables.md) | `--agent omp` reads `PI_SESSION_ID` in a separate namespace | Environment simulation only |
+| Antigravity | `--agent antigravity --thread-id ID` or `--once` | CLI tested, no verified shell ID |
+| Orca / [CCB](https://github.com/SeemSeam/claude_codex_bridge) | `--agent orca` or `--agent ccb` with a task and worker ID | CLI tested, no native scheduler integration |
 | Gemini CLI, Cursor, Copilot CLI | Explicit `--agent gemini`, `cursor` or `copilot` with `--thread-id ID` | Manual namespaces only, automatic integration planned |
 
-Auto-detection refuses conflicting IDs. Specify the actual host in nested shells. If no reliable ID exists, supply a distinct task ID or use `--once`. One-shot runs share a fresh dsh session across batches without saving a binding or checkpoint. DSH may still retain history.
+Local integration tests simulate these host environments and use an installed dsh against a loopback mock provider. They verify isolated session creation and resume, without launching the host apps.
+
+Pi and Oh My Pi share a session variable. Auto-detection uses `PI_CODING_AGENT=true` for Pi and a nonempty `PI_TOOL_CALL_ID` for Oh My Pi only to distinguish shells. If both or neither are present with `PI_SESSION_ID`, specify the host explicitly. Auto-detection refuses conflicting IDs. Specify the actual host in nested shells. If no reliable ID exists, supply a distinct task ID or use `--once`. One-shot runs share a fresh dsh session across batches without saving a binding or checkpoint. DSH may still retain history.
+
+### Scheduled workers
+
+Run the same CLI in the target checkout. If the scheduler delegates to a dedicated agent conversation, use its native host identity. For scheduler-owned progress, pass an explicit stable ID unique to the task and worker. These examples use illustrative IDs, not built-in scheduler variables. Use the same options for preview and live review.
+
+```sh
+review --agent antigravity --thread-id settings-42 --base main --dry-run
+review --agent orca --thread-id task-42.worker-a --base main --dry-run
+review --agent ccb --thread-id task-42.worker-a --base main --dry-run
+```
+
+Remove `--dry-run` after inspecting the patch. Omit `--base main` on subsequent incremental reviews. Change IDs on forks and never use just a pane, role or directory. Run one review at a time per checkout. No scheduler state is inspected, no workers are started and no messages are sent to other agents.
+
+### State
 
 State defaults to `${XDG_STATE_HOME:-$HOME/.local/state}/dsh-review`. Set an absolute `DSH_REVIEW_HOME` to override it. Matching legacy Codex records under `${CODEX_HOME:-$HOME/.codex}/dsh-review` are copied on first live use. Previews and status leave state unchanged. Keep the old files and avoid alternating versions. Conflicting legacy updates stop the review. Use `--status` to inspect progress and `--new-session` to reset context while preserving the checkpoint.
 

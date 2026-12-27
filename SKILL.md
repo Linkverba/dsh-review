@@ -9,15 +9,26 @@ Codex is the primary host. Use the same script on compatible hosts with a verifi
 
 Briefly tell the user you are starting a review. The script runs synchronously and processes batches in sequence. Use a background task or allow enough time for all batches. Normally, run the review yourself and wait for completion. Report the scope, significant findings, blockers, and evidence needed to understand the conclusions. Omit inter-agent messages, raw events, and private reasoning.
 
+## Select the host before checking state
+
+Use the same identity options for status, preview and live review. Work from the target checkout, even when the skill lives elsewhere.
+
+- Codex, Claude Code and OpenCode can supply their own IDs. In nested shells select the actual caller with `--agent codex`, `--agent claude` or `--agent opencode`.
+- In Pi use `--agent pi`. In Oh My Pi use `--agent omp`. Both read `PI_SESSION_ID`. Never use a tool call ID as a thread.
+- In Antigravity use `--agent antigravity --thread-id ID` with a verified conversation ID or a distinct user-supplied task ID. Do not assume a hook field is exported to shell commands.
+- In Orca or CCB, a worker with its own verified host conversation can use that host directly. For scheduler-managed continuity select `--agent orca` or `--agent ccb` and pass a stable `--thread-id` unique to the task and worker. Preserve it on resume, change it on a fork. Never infer it from a pane, project directory, role, inherited parent ID or most recent session. Serialize reviews in a shared checkout.
+- If identity is unavailable, request a stable ID or use `--once` for an intentional single review. Do not silently switch modes. Skip status for one-shot use.
+
 ## Run a review
 
 Work in the target Git checkout. Set `$SKILL` to the absolute directory containing the loaded `SKILL.md`. The script uses the Python 3.9+ standard library, POSIX file locks, Git with `rev-parse --end-of-options` support, and local `dsh`. Use the skill virtual environment created during installation, or a compatible project virtual environment.
 
 ```sh
+# Codex example. Pass the chosen identity options on every invocation.
 review="$SKILL/scripts/review.py"
 python_bin="$SKILL/.venv/bin/python"
-"$python_bin" "$review" --status
-"$python_bin" "$review" --dry-run
+"$python_bin" "$review" --agent codex --status
+"$python_bin" "$review" --agent codex --dry-run
 ```
 
 ### Choose the scope
@@ -49,7 +60,7 @@ python_bin="$SKILL/.venv/bin/python"
 
 ## Manage sessions
 
-The checkout's real path, branch, host and thread select the session and checkpoint. Detached HEAD uses its commit ID. Use `CODEX_THREAD_ID` for Codex, never `CODEX_SESSION_ID`. Other recognized shell variables are listed in [README.md](README.md). If host signals conflict, specify the actual `--agent`. Never guess a task ID or use another host's inherited ID. For a host without a verified ID, use an explicit host namespace and user-supplied stable `--thread-id`, or `--once` for an intentional one-shot review. Never silently fall back. Use the same identity options on status, preview and review. Skip status for `--once`, which shares context only within the invocation and does not suppress dsh history.
+The checkout's real path, branch, host and thread select the session and checkpoint. Detached HEAD uses its commit ID. Use `CODEX_THREAD_ID` for Codex, never `CODEX_SESSION_ID`. See [README.md](README.md) for discovery paths. One-shot mode shares context only within the invocation and does not suppress dsh history.
 
 Run only one review at a time per checkout. On first use, `--session session-...` can adopt an unbound headless session confirmed to belong to the current task. New conversations do not automatically claim legacy per-directory state. Web PTC sessions are incompatible. Headless sessions may be absent from the web sidebar.
 
