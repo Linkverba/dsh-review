@@ -20,17 +20,22 @@ with calls.open("a") as out:
     print(json.dumps(sys.argv), file=out)
 sid = "session-abc"
 event = dict(type="session", sessionId=sid, cwd=os.getcwd())
+if mode == "startup-timeout":
+    print("private startup details", file=sys.stderr)
+    time.sleep(5)
 if mode == "missing":
     del event["cwd"]
 if mode == "bad-json":
     print("invalid")
     sys.exit()
 print(json.dumps(event))
+if mode == "timeout" or (mode == "retry-timeout" and "--session-id" in sys.argv):
+    print(json.dumps(dict(type="status", phase="step_start", turn=1, step=1)))
+    print('{"type":"thinking","text":"private unfinished', end="", flush=True)
+    time.sleep(5)
 if mode != "unknown-usage":
     print(json.dumps(dict(type="status", phase="step_end",
                           usage=dict(inputTokens=10, outputTokens=2, totalTokens=12))))
-if mode == "timeout":
-    time.sleep(5)
 if mode == "auth":
     print("missing_credential", file=sys.stderr)
     sys.exit(1)
@@ -41,6 +46,8 @@ if mode in ("grades", "badline"):
     for priority in ("P0", "P1", "P2", "P3", "P1"):
         rows.append(dict(file="file", line=99 if mode == "badline" else 1,
                          priority=priority, trigger="x", impact="y"))
+if mode == "retry-timeout":
+    rows.append(dict(file="../outside", line=1))
 if mode == "fail-second" and "--session-id" in sys.argv:
     sys.exit(1)
 if mode in ("normalize", "invalid", "retry", "cross"):
@@ -119,6 +126,19 @@ class ReviewTests(unittest.TestCase):
                 self.assertIn("Batch 1/1", result["reason"])
                 self.assertIn(reason, result["reason"])
                 self.assertNotIn("last", self.review("--status"))
+
+    def test_timeout_diagnostics(self):
+        for mode, stage, attempt in (("startup-timeout", "before session", 1),
+                                     ("timeout", "step_start", 1),
+                                     ("retry-timeout", "step_start", 2)):
+            with self.subTest(mode=mode):
+                result = self.review("--base", "HEAD^", "--timeout", "1", "--once", mode=mode, error=True)
+                self.assertIn(stage, result["reason"])
+                self.assertIn(f"attempt {attempt}", result["reason"])
+                self.assertNotIn("private", result["reason"])
+                self.assertNotIn("--status", result["reason"])
+                self.assertNotIn("last", self.review("--status"))
+        self.assertEqual(len((self.root / "calls").read_text().splitlines()), 4)
 
     def test_batch_boundary(self):
         for name in ("file", "z"):

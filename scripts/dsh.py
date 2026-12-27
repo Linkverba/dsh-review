@@ -59,6 +59,26 @@ class Usage:
                     total_tokens=self.tokens["totalTokens"])
 
 
+def timeout_stage(output):
+    """Only expose known milestones. A killed process may leave a partial event."""
+    stage = "before session confirmation"
+    for line in (output or b"").splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if event.get("type") == "session":
+            stage = "session"
+        elif event.get("type") == "status" and event.get("phase") in (
+                "turn_start", "step_start", "step_end", "turn_end"):
+            stage = event["phase"]
+        elif event.get("type") == "final":
+            stage = "final received, waiting for dsh to exit"
+    return stage
+
+
 def run_dsh(command_args, prompt, state, path, names, timeout, usage):
     cmd = list(command_args)
     usage.attempts += 1

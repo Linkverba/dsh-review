@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-from dsh import Usage, command, run_dsh
+from dsh import Usage, command, run_dsh, timeout_stage
 from policy import MODES, AnswerError, ReviewError, build_prompt, filter_findings, visible_lines
 from state import HOSTS, MANUAL_HOSTS, save, scope, utc_now
 
@@ -139,6 +139,7 @@ def run_batches(args, state, path, prompt, batches, cmd, usage):
         task = prompt + f"Batch {i}/{len(batches)}\n" + batch.decode()
         label = f"Batch {i}/{len(batches)}"
         deadline = time.monotonic() + args.timeout
+        attempt = 1
         try:
             try:
                 rows = run_dsh(cmd, task, state, path, batch_names, args.timeout, usage)
@@ -146,10 +147,19 @@ def run_batches(args, state, path, prompt, batches, cmd, usage):
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise
+                attempt = 2
                 correction = "The previous response had an invalid format or invalid locations. Return valid JSON for this batch only.\n"
                 rows = run_dsh(cmd, correction + task, state, path, batch_names, remaining, usage)
         except subprocess.TimeoutExpired as exc:
-            raise ReviewError(f"{label} timed out after {args.timeout}s. Check --status.") from exc
+            stage = timeout_stage(exc.stdout)
+            hint = "Check --status. " if not args.once else ""
+            if stage == "step_start":
+                hint += "Try a smaller range, --effort off on supported profiles, or a longer --timeout."
+            else:
+                hint += "Check dsh startup and shutdown."
+            raise ReviewError(f"{label} timed out after {args.timeout}s "
+                              f"(attempt {attempt}, {len(batch)} bytes, last dsh stage: {stage}). "
+                              f"Checkpoint unchanged. {hint}") from exc
         except ReviewError as exc:
             raise ReviewError(f"{label}: {exc}") from exc
         findings.extend(rows)

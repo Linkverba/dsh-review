@@ -99,6 +99,10 @@ Omit `--effort` to inherit dsh behavior. Explicit `off`, `low`, `high` and `max`
 
 `--stats` adds elapsed milliseconds for review execution, patch bytes, batches, attempts and reported step token totals to completed results. Missing usage is `null`. Retries count. History can increase input even for small patches. This is not a billing record.
 
+### Timeouts
+
+`--timeout` is a wall-clock limit per batch (600 seconds by default), including a possible format retry. DSH may still be generating when the deadline expires. The last reported stage is a local milestone only. No checkpoint advances on failure. Check `--status` for a persistent review. After the process exits, narrow the scope or increase the timeout. On a supported profile, `--once --effort off --base REV` provides a quick independent check without changing existing progress. Preview the same range first. Another submission can incur additional charges and may yield different findings.
+
 ## Privacy and permissions
 
 A live run sends the patch, focus text and session context to the provider configured in dsh. DSH can include the working directory and previous messages. Inspect the actual diff and ensure permission to share it. Preview lists scope and size only. Path and secret checks are incomplete. Binary and non-UTF-8 patches are rejected.
