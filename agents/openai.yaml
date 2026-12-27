@@ -1,0 +1,4 @@
+interface:
+  display_name: "DSH Review"
+  short_description: "通过本机 dsh 后台只读评审 Git 改动，按分支和对话隔离会话"
+  default_prompt: "使用 $dsh-review 在后台复审本仓库的改动，汇报评审范围与发现。"
